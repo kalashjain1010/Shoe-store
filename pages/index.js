@@ -21,6 +21,13 @@ export default function Home({ products }) {
                 </div>
                 {/* heading and paragaph end */}
 
+                {!products?.data?.length && (
+                    <div className="text-center text-black/[0.5] my-14">
+                        Products are unavailable right now. Please check back
+                        later.
+                    </div>
+                )}
+
                 {/* products grid start */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 my-14 px-5 md:px-0">
                     {products?.data?.map((product) => (
@@ -43,9 +50,15 @@ export default function Home({ products }) {
 }
 
 export async function getStaticProps() {
-    const products = await fetchDataFromApi("/api/products?populate=*");
-
-    return {
-        props: { products },
-    };
+    try {
+        const products = await fetchDataFromApi("/api/products?populate=*");
+        return {
+            props: { products },
+        };
+    } catch (error) {
+        console.error("Failed to fetch products:", error.message);
+        return {
+            props: { products: { data: [] } },
+        };
+    }
 }

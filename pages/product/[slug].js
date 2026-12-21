@@ -153,31 +153,40 @@ const productDetail = ({ product,products }) => {
 export default productDetail;
 
 export async function getStaticPaths() {
-  const products = await fetchDataFromApi("/api/products?populate=*");
-  const paths = products?.data?.map((p) => ({
-    params: {
-      slug: p.attributes.slug,
-    },
-  }));
-
-  return {
-    paths,
-    fallback: false,
-  };
+  try {
+    const products = await fetchDataFromApi("/api/products?populate=*");
+    const paths = (products?.data || []).map((p) => ({
+      params: {
+        slug: p.attributes.slug,
+      },
+    }));
+    return { paths, fallback: "blocking" };
+  } catch (error) {
+    console.error("Failed to fetch product paths:", error.message);
+    return { paths: [], fallback: "blocking" };
+  }
 }
 
 export async function getStaticProps({ params: { slug } }) {
-  const product = await fetchDataFromApi(
-    `/api/products?populate=*&filters[slug][$eq]=${slug}`
-  );
-  const products = await fetchDataFromApi(
-    `/api/products?populate=*&[filters][slug][$ne]=${slug}`
-  );
+  try {
+    const product = await fetchDataFromApi(
+      `/api/products?populate=*&filters[slug][$eq]=${slug}`
+    );
+    if (!product?.data?.length) {
+      return { notFound: true };
+    }
+    const products = await fetchDataFromApi(
+      `/api/products?populate=*&[filters][slug][$ne]=${slug}`
+    );
 
-  return {
-    props: {
-      product,
-      products,
-    },
-  };
+    return {
+      props: {
+        product,
+        products,
+      },
+    };
+  } catch (error) {
+    console.error(`Failed to fetch product "${slug}":`, error.message);
+    return { notFound: true };
+  }
 }

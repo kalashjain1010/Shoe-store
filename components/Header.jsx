@@ -60,8 +60,14 @@ const Header = () => {
     }, []);
 
     const fetchCategories = async () => {
-        const { data } = await fetchDataFromApi("/api/categories?populate=*");
-        setCategories(data);
+        try {
+            const { data } = await fetchDataFromApi(
+                "/api/categories?populate=*"
+            );
+            setCategories(data);
+        } catch (error) {
+            console.error("Failed to fetch categories:", error.message);
+        }
     };
 
     return (
@@ -70,7 +76,11 @@ const Header = () => {
         >
             <Wrapper className="h-[60px] flex justify-between items-center">
                 <Link href="/">
-                    <img src="/logo.svg" className="w-[40px] md:w-[60px]" />
+                    <img
+                        src="/logo.svg"
+                        alt="Shoe Store home"
+                        className="w-[40px] md:w-[60px]"
+                    />
                 </Link>
 
                 <Menu

@@ -7,9 +7,9 @@ import { useSelector } from "react-redux";
 
 import { makePaymentRequest } from "@/utils/api";
 import { loadStripe } from "@stripe/stripe-js";
-const stripePromise = loadStripe(
-    process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
-);
+const stripePromise = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
+    ? loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY)
+    : null;
 
 const Cart = () => {
     const [loading, setLoading] = useState(false);
@@ -17,7 +17,7 @@ const Cart = () => {
 
     const subTotal = useMemo(() => {
         return cartItems.reduce(
-            (total, val) => total + val.attributes.price,
+            (total, val) => total + val.attributes.price * val.quantity,
             0
         );
     }, [cartItems]);
@@ -26,12 +26,16 @@ const Cart = () => {
         try {
             setLoading(true);
             const stripe = await stripePromise;
+            if (!stripe) {
+                throw new Error("Stripe publishable key is not configured");
+            }
             const res = await makePaymentRequest("/api/orders", {
                 products: cartItems,
             });
-            await stripe.redirectToCheckout({
+            const { error } = await stripe.redirectToCheckout({
                 sessionId: res.stripeSession.id,
             });
+            if (error) throw error;
         } catch (error) {
             setLoading(false);
             console.log(error);
@@ -59,7 +63,10 @@ const Cart = () => {
                                     Cart Items
                                 </div>
                                 {cartItems.map((item) => (
-                                    <CartItem key={item.id} data={item} />
+                                    <CartItem
+                                        key={`${item.id}-${item.selectedSize}`}
+                                        data={item}
+                                    />
                                 ))}
                             </div>
                             {/* CART ITEMS END */}
@@ -92,7 +99,7 @@ const Cart = () => {
                                     onClick={handlePayment}
                                 >
                                     Checkout
-                                    {loading && <img src="/spinner.svg" />}
+                                    {loading && <img src="/spinner.svg" alt="Processing" />}
                                 </button>
                                 {/* BUTTON END */}
                             </div>
@@ -107,6 +114,7 @@ const Cart = () => {
                     <div className="flex-[2] flex flex-col items-center pb-[50px] md:-mt-14">
                         <Image
                             src="/empty-cart.jpg"
+                            alt="Empty shopping cart"
                             width={300}
                             height={300}
                             className="w-[300px] md:w-[400px]"

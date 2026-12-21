@@ -1,7 +1,7 @@
 import Image from "next/image";
 import React from "react";
 import { RiDeleteBin6Line } from "react-icons/ri";
-import { updateCart, removeFromCart } from "@/store/cartSlice";
+import { updateCart, removeFromCart, MAX_QUANTITY } from "@/store/cartSlice";
 import { useDispatch } from "react-redux";
 const CartItem = ({ data }) => {
     const p = data.attributes;
@@ -11,8 +11,12 @@ const CartItem = ({ data }) => {
     const updateCartItem = (e, key) => {
         let payload = {
             key,
-            val: key === "quantity" ? parseInt(e.target.value) : e.target.value,
+            val:
+                key === "quantity"
+                    ? parseInt(e.target.value, 10)
+                    : e.target.value,
             id: data.id,
+            selectedSize: data.selectedSize,
         };
         dispatch(updateCart(payload));
     };
@@ -44,7 +48,7 @@ const CartItem = ({ data }) => {
 
                     {/* PRODUCT PRICE */}
                     <div className="text-sm md:text-md font-bold text-black/[0.5] mt-2">
-                        MRP : &#8377;{p.price}
+                        MRP : &#8377;{p.price * data.quantity}
                     </div>
                 </div>
 
@@ -59,6 +63,7 @@ const CartItem = ({ data }) => {
                             <div className="font-semibold">Size:</div>
                             <select
                                 className="hover:text-black"
+                                value={data.selectedSize}
                                 onChange={(e) =>
                                     updateCartItem(e, "selectedSize")
                                 }
@@ -70,9 +75,6 @@ const CartItem = ({ data }) => {
                                             value={item.size}
                                             disabled={
                                                 !item.enabled ? true : false
-                                            }
-                                            selected={
-                                                data.selectedSize === item.size
                                             }
                                         >
                                             {item.size}
@@ -86,18 +88,15 @@ const CartItem = ({ data }) => {
                             <div className="font-semibold">Quantity:</div>
                             <select
                                 className="hover:text-black"
+                                value={data.quantity}
                                 onChange={(e) => updateCartItem(e, "quantity")}
                             >
                                 {Array.from(
-                                    { length: 10 },
+                                    { length: MAX_QUANTITY },
                                     (_, i) => i + 1
                                 ).map((q, i) => {
                                     return (
-                                        <option
-                                            key={i}
-                                            value={q}
-                                            selected={data.quantity === q}
-                                        >
+                                        <option key={i} value={q}>
                                             {q}
                                         </option>
                                     );
@@ -107,7 +106,12 @@ const CartItem = ({ data }) => {
                     </div>
                     <RiDeleteBin6Line
                         onClick={() =>
-                            dispatch(removeFromCart({ id: data.id }))
+                            dispatch(
+                                removeFromCart({
+                                    id: data.id,
+                                    selectedSize: data.selectedSize,
+                                })
+                            )
                         }
                         className="cursor-pointer text-black/[0.5] hover:text-black text-[16px] md:text-[20px]"
                     />
