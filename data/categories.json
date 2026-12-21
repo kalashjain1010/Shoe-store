@@ -1,0 +1,22 @@
+[
+  {
+    "id": 1,
+    "slug": "jordan",
+    "name": "Jordan"
+  },
+  {
+    "id": 2,
+    "slug": "running-shoes",
+    "name": "Running Shoes"
+  },
+  {
+    "id": 3,
+    "slug": "football-shoes",
+    "name": "Football Shoes"
+  },
+  {
+    "id": 4,
+    "slug": "sneakers",
+    "name": "Sneakers"
+  }
+]
