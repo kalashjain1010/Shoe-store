@@ -1,77 +1,91 @@
 # Shoe Store
 
-A Nike-style online shoe store: browse products by category, view product details with an image carousel, pick a size, manage a cart and check out with Stripe. Product, category and order data come from a headless [Strapi](https://strapi.io/) CMS.
+A modern sneaker storefront built with Next.js, Tailwind CSS and Redux Toolkit. You can browse Jordans, running, football and lifestyle shoes, search, filter and sort, save favourites, manage a bag, and check out. The bag and wishlist persist across reloads.
 
 **Live demo:** https://shoe-store-tan.vercel.app
 
-**Backend repo:** [kalashjain1010/shoe-store-backend](https://github.com/kalashjain1010/shoe-store-backend)
+![Home page](docs/screenshots/after/home-desktop.jpg)
 
-## Tech stack
-
-- [Next.js 13](https://nextjs.org/) (pages router, static generation with `getStaticProps` / `getStaticPaths`)
-- [Tailwind CSS](https://tailwindcss.com/)
-- [Redux Toolkit](https://redux-toolkit.js.org/) for the cart
-- [SWR](https://swr.vercel.app/) for client-side category pagination
-- [Stripe Checkout](https://stripe.com/docs/payments/checkout) (`@stripe/stripe-js`)
-- [Strapi](https://strapi.io/) v4 backend, images hosted on Cloudinary
+| Product page | Bag (mobile) | Filters (mobile) |
+| --- | --- | --- |
+| ![Product](docs/screenshots/after/product-desktop.jpg) | ![Bag](docs/screenshots/after/cart-mobile.jpg) | ![Filters](docs/screenshots/after/filters-mobile.jpg) |
 
 ## Features
 
-- Home page product grid and hero carousel
-- Category pages with pagination
-- Product page with image gallery, size selection, discount percentage, markdown description and related products
-- Cart with per-size line items, quantity selection and subtotal
-- Stripe checkout with success / failure pages
+- **Self-contained catalog.** Products and categories live in `data/*.json`, and every page is statically generated. No backend is needed to build or run.
+- **Search, filter and sort.** Header search plus live in-page search. Filter by category, size, price range and sale; sort by price, newest or discount. All state lives in the URL, so results are shareable.
+- **Product pages.** Image gallery (thumbnails on desktop, swipe on mobile), accessible size picker with sold-out sizes, discount badges, details accordion, and related products.
+- **Quick add.** Add a size straight from any product card.
+- **Bag.**
+  - One line per product and size.
+  - Quantity stepper (max 10) and size switching (lines merge when sizes collide).
+  - Remove with undo; move to wishlist.
+  - Savings and free delivery shown in the summary.
+- **Wishlist.** Heart toggle on cards and product pages, a `/wishlist` page, and a live count in the header.
+- **Persistence.** The bag and wishlist are saved to `localStorage` and synced across tabs.
+- **Checkout.**
+  - **Demo mode (default):** an order form and summary lead to a confirmation page with an order recap. No payment is taken and nothing ships.
+  - **Stripe mode:** set `STRIPE_SECRET_KEY` and `/api/checkout` creates a Stripe Checkout Session. Prices are looked up on the server from the catalog, never taken from the browser.
+- **Accessibility.** Skip link, visible focus rings, labelled controls, focus-trapped drawers (Escape to close), keyboard-operable everything, alt text, and reduced-motion support.
+- **Polish.** Design tokens in the Tailwind theme, `next/font`, image skeletons, toasts, sticky blurred header, custom 404, and per-page meta tags.
 
-## Environment variables
+## Tech stack
 
-Copy `.env.example` to `.env.local` and fill in:
-
-| Variable | Description |
-| --- | --- |
-| `NEXT_PUBLIC_API_URL` | Base URL of the Strapi backend, e.g. `http://127.0.0.1:1337`. Defaults to that value if unset. |
-| `NEXT_PUBLIC_STRAPI_API_TOKEN` | Strapi API token sent as a bearer token. The older misspelled `NEXT_PUBLIC_STAPI_API_TOKEN` is still accepted. |
-| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Stripe publishable key used to redirect to Checkout. |
-
-All three are `NEXT_PUBLIC_` and therefore end up in the browser bundle. Use a read-only Strapi token.
+- [Next.js 16](https://nextjs.org/) (pages router, static generation, one API route) with React 19
+- [Tailwind CSS 3](https://tailwindcss.com/) with custom design tokens
+- [Redux Toolkit 2](https://redux-toolkit.js.org/) for bag and wishlist state, persisted to `localStorage`
+- [Sonner](https://sonner.emilkowal.ski/) toasts and [React Icons](https://react-icons.github.io/react-icons/) (Lucide)
+- Product images on Cloudinary, served through `next/image`
 
 ## Getting started
 
-### 1. Run the backend
-
-```bash
-git clone https://github.com/kalashjain1010/shoe-store-backend.git
-cd shoe-store-backend
-cp .env.example .env   # fill in the secrets
-npm install
-npm run develop        # Strapi admin at http://localhost:1337/admin
-```
-
-In the Strapi admin, create content for **Products** and **Categories**, allow public `find` / `findOne` on them (or create an API token), and configure the upload provider if you want Cloudinary images. Checkout expects `POST /api/orders` to return `{ stripeSession: { id } }`.
-
-### 2. Run the frontend
+Requires Node.js 20.9 or newer.
 
 ```bash
 git clone https://github.com/kalashjain1010/Shoe-store.git
 cd Shoe-store
-cp .env.example .env.local   # point NEXT_PUBLIC_API_URL at your Strapi
 npm install
-npm run dev                  # http://localhost:3000
+npm run dev        # http://localhost:3000
 ```
 
-### Production build
+Production build:
 
 ```bash
 npm run build && npm start
 ```
 
-The build does not require the backend to be reachable. If Strapi is down, the home page renders an "unavailable" message and product/category pages are generated on demand (`fallback: "blocking"`) once the backend is back. Products only appear on the statically generated home page if Strapi was reachable at build time.
+No environment variables are required. See `.env.example` for the optional ones:
+
+| Variable | Purpose |
+| --- | --- |
+| `STRIPE_SECRET_KEY` | Enables real Stripe Checkout (use a `sk_test_` key). Without it, checkout runs in demo mode. |
+| `SITE_URL` | Base URL for Stripe success and cancel redirects. Defaults to the request host. |
+
+## Catalog data
+
+`data/products.json` and `data/categories.json` hold the catalog. They were seeded from the original Strapi CMS ([kalashjain1010/shoe-store-backend](https://github.com/kalashjain1010/shoe-store-backend)).
+
+To regenerate them from a running Strapi v4 instance:
+
+```bash
+STRAPI_API_TOKEN=... npm run import:catalog -- https://your-strapi.example.com
+# or from a saved { products, categories } Strapi response:
+npm run import:catalog -- ./strapi-export.json
+```
 
 ## Project structure
 
 ```
-components/   UI components (Header, ProductCard, CartItem, carousels, ...)
-pages/        Next.js routes (home, cart, category/[slug], product/[slug], success, failed)
-store/        Redux store and cart slice
-utils/        API helpers (fetchDataFromApi, makePaymentRequest), URLs, price helpers
+components/   UI building blocks (Header, ProductCard, ProductBrowser, Drawer, CartLine, ...)
+data/         Catalog JSON (products, categories)
+lib/          Catalog queries, filtering/sorting, formatting, checkout helpers, store hooks
+pages/        Routes: /, /shop, /category/[slug], /product/[slug], /cart, /checkout,
+              /success, /failed, /wishlist, 404, and /api/checkout
+store/        Redux store, cart and wishlist slices, localStorage persistence
+scripts/      import-catalog.mjs (Strapi to JSON)
+docs/         Before/after screenshots
 ```
+
+---
+
+Portfolio project by [Kalash Jain](https://github.com/kalashjain1010). Not affiliated with Nike; product names and images belong to their respective owners.
