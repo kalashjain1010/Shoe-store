@@ -54,6 +54,14 @@ Production build:
 npm run build && npm start
 ```
 
+Checks (CI runs all three on every PR):
+
+```bash
+npm run lint
+npm test           # checkout pricing/validation tests (Node 22.15+)
+npm run build
+```
+
 No environment variables are required. See `.env.example` for the optional ones:
 
 | Variable | Purpose |
