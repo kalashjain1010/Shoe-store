@@ -1,25 +1,31 @@
-import React from "react";
-import Wrapper from "@/components/Wrapper";
 import Link from "next/link";
+import { LuCircleX } from "react-icons/lu";
+import Container from "@/components/Container";
+import Seo from "@/components/Seo";
 
-const Failed = () => {
+export default function Failed() {
     return (
-        <div className="min-h-[650px] flex items-center">
-            <Wrapper>
-                <div className="max-w-[600px] rounded-lg p-5 border border-black mx-auto flex flex-col">
-                    <div className="text-2xl font-bold">Payment failed!</div>
-                    <div className="text-base mt-5">
-                        For any product related query, drop an email to
-                    </div>
-                    <div className="underline">kalashjain545@gmail.com</div>
-
-                    <Link href="/" className="font-bold mt-5">
-                        Continue Shopping
+        <>
+            <Seo title="Payment cancelled" noindex />
+            <Container className="pt-12 text-center md:pt-20">
+                <div className="mx-auto max-w-2xl">
+                <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-sale/10 text-sale">
+                    <LuCircleX className="h-8 w-8" aria-hidden="true" />
+                </span>
+                <h1 className="mt-6 font-display text-display-lg font-bold uppercase">Payment cancelled</h1>
+                <p className="mt-3 text-muted">
+                    No money was taken and your bag is still saved. You can try again whenever you&apos;re ready.
+                </p>
+                <div className="mt-8 flex flex-wrap justify-center gap-3">
+                    <Link href="/cart" className="btn-primary px-8">
+                        Back to bag
+                    </Link>
+                    <Link href="/shop" className="btn-secondary px-8">
+                        Keep shopping
                     </Link>
                 </div>
-            </Wrapper>
-        </div>
+                </div>
+            </Container>
+        </>
     );
-};
-
-export default Failed;
+}

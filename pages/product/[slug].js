@@ -1,183 +1,159 @@
-import ProductDetailsCarousel from "@/components/ProductDetailsCarousel";
-import RelatedProducts from "@/components/RelatedProducts";
-import { getDiscountedPricePercentage } from "@/utils/helper";
-import Wrapper from "@/components/Wrapper";
-import { fetchDataFromApi } from "@/utils/api";
-import React, { useState } from "react";
-import { IoMdHeartEmpty } from "react-icons/io";
-import ReactMarkdown from "react-markdown";
-import { useSelector, useDispatch } from "react-redux";
-import { addToCart } from "@/store/cartSlice";
-import { ToastContainer, toast } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
+import { useState } from "react";
+import { LuRotateCcw, LuShoppingBag, LuTruck } from "react-icons/lu";
+import Breadcrumbs from "@/components/Breadcrumbs";
+import Container from "@/components/Container";
+import Price from "@/components/Price";
+import ProductGallery from "@/components/ProductGallery";
+import ProductGrid from "@/components/ProductGrid";
+import Seo from "@/components/Seo";
+import SizePicker from "@/components/SizePicker";
+import WishlistButton from "@/components/WishlistButton";
+import { getAllProducts, getCategoryBySlug, getProductBySlug, getRelatedProducts } from "@/lib/catalog";
+import { parseDescription } from "@/lib/format";
+import { useAddToBag } from "@/lib/useStoreActions";
 
-
-
-const productDetail = ({ product,products }) => {
-  const p = product?.data?.[0]?.attributes;
-  const [selectedSize, setSelectedSize] = useState();
-  const [showError, setShowError] = useState(false);
-  const dispatch = useDispatch();
-
-  const notify = () => {
-    toast.success("Success. Check your cart!", {
-        position: "bottom-right",
-        autoClose: 5000,
-        hideProgressBar: false,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: true,
-        progress: undefined,
-        theme: "dark",
-    });
-};
-
-  return (
-    <div className="w-full md: py-20">
-      <ToastContainer />
-      <Wrapper>
-
-        <div className="flex flex-col lg:flex-row md:px-10 gap-[50px] lg:gap-[100px] ">
-          {/* left */}
-          <div className="w-full md:w-auto flex-[1.5] max-w-[500px] lg:max-w-full mx-auto lg:mx-0 ">
-            <ProductDetailsCarousel images={p.image.data} />
-          </div>
-
-          {/* right */}
-          <div className="flex-[1] py-3 ">
-            {/* title */}
-            <div className="text-[34px] font-semibold mb-2 leading-tight ">{p.name}</div>
-            {/* subtitle */}
-            <div className="text-lg font-semibold mb-5 ">{p.subtitle}</div>
-
-            {/* price */}
-            <div className="flex items-center">
-              <p className="mr-2 text-lg font-semibold">
-                MRP : &#8377;{p.price}
-              </p>
-              {p.original_price && (
-                <>
-                  <p className="text-base  font-medium line-through">
-                    &#8377;{p.original_price}
-                  </p>
-                  <p className="ml-auto text-base font-medium text-green-500">
-                    {getDiscountedPricePercentage(p.original_price, p.price)}%
-                    off
-                  </p>
-                </>
-              )}
-            </div>
-
-            <div className="text-md font-medium text-black/[0.5]">
-              incl. of taxes
-            </div>
-
-            {/* sizes */}
-            <div className="mb-10">
-              <div className="flex justify-between mb-2 ">
-                <div className="text-md font-semibold">Select size</div>
-                <div className="text-md font-medium text-black/[0.5] cursor-pointer">
-                  Select guide
-                </div>
-              </div>
-              <div id="sizesGrid" className="grid grid-cols-3 gap-2">
-                {p.size.data.map((item, i) => (
-                  <div
-                    key={i}
-                    className={`border rounded-md text-center py-3 font-medium ${
-                      item.enabled
-                        ? "hover:border-black cursor-pointer"
-                        : "cursor-not-allowed bg-black/[0.1] opacity-50"
-                    } ${selectedSize === item.size ? "border-black" : ""}`}
-                    onClick={() => {
-                      setSelectedSize(item.size);
-                      setShowError(false);
-                    }}
-                  >
-                    {item.size}
-                  </div>
-                ))}
-              </div>
-
-              {/* error for size selection */}
-              {showError && (
-                <div className="text-red-600 mt-1">
-                  Size selection is required
-                </div>
-              )}
-            </div>
-
-            {/* add to cart */}
-            <button
-              onClick={() => {
-                if (!selectedSize) {
-                  setShowError(true);
-                  document.getElementById("sizesGrid").scrollIntoView({
-                    block: "center",
-                    behavior: "smooth",
-                  });
-                } else{
-                  dispatch(addToCart({
-                    ...product?.data?.[0],
-                    selectedSize
-                  })
-                  )
-                  notify();
-                }
-
-              }}
-              className="w-full py-4 rounded-full bg-black text-white text-lg font-medium transition-transform active:scale-95 mb-3 hover:opacity-75"
-            >
-              Add to cart
-            </button>
-            <button className="w-full py-4 rounded-full border border-black text-lg font-medium transition-transform active:scale-95 flex items-center justify-center gap-2 hover:opacity-75 mb-10">
-              Wishlist
-              <IoMdHeartEmpty size={20} />
-            </button>
-            <div>
-              <div className="text-lg font-bold mb-5">Product Details</div>
-              <div className="markdown text-md mb-5">
-              <ReactMarkdown>{p.description}</ReactMarkdown>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* related prodect */}
-        <div><RelatedProducts products={products} /></div>
-      </Wrapper>
-    </div>
-  );
-};
-
-export default productDetail;
-
-export async function getStaticPaths() {
-  const products = await fetchDataFromApi("/api/products?populate=*");
-  const paths = products?.data?.map((p) => ({
-    params: {
-      slug: p.attributes.slug,
-    },
-  }));
-
-  return {
-    paths,
-    fallback: false,
-  };
+// Keyed by slug so size selection resets when navigating between products.
+export default function ProductRoute(props) {
+    return <ProductPage key={props.product.slug} {...props} />;
 }
 
-export async function getStaticProps({ params: { slug } }) {
-  const product = await fetchDataFromApi(
-    `/api/products?populate=*&filters[slug][$eq]=${slug}`
-  );
-  const products = await fetchDataFromApi(
-    `/api/products?populate=*&[filters][slug][$ne]=${slug}`
-  );
+function ProductPage({ product, category, related }) {
+    const [size, setSize] = useState(null);
+    const [error, setError] = useState("");
+    const addToBag = useAddToBag();
+    const { paragraphs, specs } = parseDescription(product.description);
+    const soldOut = !product.sizes.some((s) => s.enabled);
 
-  return {
-    props: {
-      product,
-      products,
-    },
-  };
+    const onAdd = () => {
+        if (!size) {
+            setError("Please select a size.");
+            document.getElementById("size-grid")?.scrollIntoView({ block: "center", behavior: "smooth" });
+            return;
+        }
+        addToBag(product, size);
+    };
+
+    return (
+        <>
+            <Seo title={product.name} description={`${product.subtitle}. ${paragraphs[0]?.slice(0, 140) || ""}`} image={product.thumbnail.url} />
+
+            <Container className="pt-6 md:pt-8">
+                <Breadcrumbs
+                    items={[
+                        { href: "/", label: "Home" },
+                        ...(category ? [{ href: `/category/${category.slug}`, label: category.name }] : [{ href: "/shop", label: "Shop" }]),
+                        { label: product.name },
+                    ]}
+                />
+
+                <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-14">
+                    <ProductGallery images={product.images} name={product.name} />
+
+                    <div className="lg:sticky lg:top-28 lg:self-start">
+                        <p className="eyebrow">{product.subtitle}</p>
+                        <h1 className="mt-2 font-display text-display-lg font-bold uppercase">{product.name}</h1>
+                        <Price price={product.price} originalPrice={product.originalPrice} size="lg" className="mt-4" />
+                        <p className="mt-1 text-sm text-muted">Inclusive of all taxes</p>
+
+                        <div className="mt-8">
+                            <SizePicker
+                                sizes={product.sizes}
+                                value={size}
+                                onChange={(s) => {
+                                    setSize(s);
+                                    setError("");
+                                }}
+                                error={error}
+                            />
+                        </div>
+
+                        <div className="mt-8 grid gap-3">
+                            <button type="button" onClick={onAdd} disabled={soldOut} className="btn-primary w-full py-4 text-base">
+                                <LuShoppingBag className="h-5 w-5" aria-hidden="true" />
+                                {soldOut ? "Sold out" : "Add to bag"}
+                            </button>
+                            <WishlistButton product={product} variant="full" />
+                        </div>
+
+                        <ul className="mt-8 space-y-3 rounded-2xl bg-surface p-5 text-sm">
+                            <li className="flex items-center gap-3">
+                                <LuTruck className="h-5 w-5 shrink-0" aria-hidden="true" />
+                                Free delivery on every order
+                            </li>
+                            <li className="flex items-center gap-3">
+                                <LuRotateCcw className="h-5 w-5 shrink-0" aria-hidden="true" />
+                                Free 30-day returns
+                            </li>
+                        </ul>
+
+                        <div className="mt-8 divide-y divide-line border-y border-line">
+                            <details open className="group py-5">
+                                <summary className="flex cursor-pointer list-none items-center justify-between rounded font-semibold [&::-webkit-details-marker]:hidden">
+                                    Product details
+                                    <span className="text-xl leading-none transition group-open:rotate-45" aria-hidden="true">
+                                        +
+                                    </span>
+                                </summary>
+                                <div className="mt-4 space-y-4 text-[15px] leading-relaxed text-ink/80">
+                                    {paragraphs.map((p) => (
+                                        <p key={p.slice(0, 40)}>{p}</p>
+                                    ))}
+                                    {specs.length > 0 && (
+                                        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+                                            {specs.map((s) => (
+                                                <div key={s.label} className="contents">
+                                                    <dt className="text-muted">{s.label}</dt>
+                                                    <dd>{s.value}</dd>
+                                                </div>
+                                            ))}
+                                        </dl>
+                                    )}
+                                </div>
+                            </details>
+                            <details className="group py-5">
+                                <summary className="flex cursor-pointer list-none items-center justify-between rounded font-semibold [&::-webkit-details-marker]:hidden">
+                                    Delivery &amp; returns
+                                    <span className="text-xl leading-none transition group-open:rotate-45" aria-hidden="true">
+                                        +
+                                    </span>
+                                </summary>
+                                <p className="mt-4 text-[15px] leading-relaxed text-ink/80">
+                                    This is a demo store, so nothing will actually ship. In a real deployment, orders would
+                                    arrive in 3–5 working days with free returns within 30 days.
+                                </p>
+                            </details>
+                        </div>
+                    </div>
+                </div>
+            </Container>
+
+            {related.length > 0 && (
+                <Container as="section" className="mt-20 md:mt-28" aria-labelledby="related-title">
+                    <h2 id="related-title" className="mb-8 font-display text-display-md font-bold uppercase">
+                        You might also like
+                    </h2>
+                    <ProductGrid products={related.slice(0, 3)} />
+                </Container>
+            )}
+        </>
+    );
+}
+
+export function getStaticPaths() {
+    return {
+        paths: getAllProducts().map((p) => ({ params: { slug: p.slug } })),
+        fallback: false,
+    };
+}
+
+export function getStaticProps({ params: { slug } }) {
+    const product = getProductBySlug(slug);
+    if (!product) return { notFound: true };
+    return {
+        props: {
+            product,
+            category: getCategoryBySlug(product.categories[0]),
+            related: getRelatedProducts(slug, 3),
+        },
+    };
 }

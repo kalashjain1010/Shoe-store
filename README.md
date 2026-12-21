@@ -1,38 +1,99 @@
-This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Shoe Store
 
-## Getting Started
+A modern sneaker storefront built with Next.js, Tailwind CSS and Redux Toolkit. You can browse Jordans, running, football and lifestyle shoes, search, filter and sort, save favourites, manage a bag, and check out. The bag and wishlist persist across reloads.
 
-First, run the development server:
+**Live demo:** https://shoe-store-tan.vercel.app
+
+![Home page](docs/screenshots/after/home-desktop.jpg)
+
+| Product page | Bag (mobile) | Filters (mobile) |
+| --- | --- | --- |
+| ![Product](docs/screenshots/after/product-desktop.jpg) | ![Bag](docs/screenshots/after/cart-mobile.jpg) | ![Filters](docs/screenshots/after/filters-mobile.jpg) |
+
+## Features
+
+- **Self-contained catalog.** Products and categories live in `data/*.json`, and every page is statically generated. No backend is needed to build or run.
+- **Search, filter and sort.** Header search plus live in-page search. Filter by category, size, price range and sale; sort by price, newest or discount. All state lives in the URL, so results are shareable.
+- **Product pages.** Image gallery (thumbnails on desktop, swipe on mobile), accessible size picker with sold-out sizes, discount badges, details accordion, and related products.
+- **Quick add.** Add a size straight from any product card.
+- **Bag.**
+  - One line per product and size.
+  - Quantity stepper (max 10) and size switching (lines merge when sizes collide).
+  - Remove with undo; move to wishlist.
+  - Savings and free delivery shown in the summary.
+- **Wishlist.** Heart toggle on cards and product pages, a `/wishlist` page, and a live count in the header.
+- **Persistence.** The bag and wishlist are saved to `localStorage` and synced across tabs.
+- **Checkout.**
+  - **Demo mode (default):** an order form and summary lead to a confirmation page with an order recap. No payment is taken and nothing ships.
+  - **Stripe mode:** set `STRIPE_SECRET_KEY` and `/api/checkout` creates a Stripe Checkout Session. Prices are looked up on the server from the catalog, never taken from the browser.
+- **Accessibility.** Skip link, visible focus rings, labelled controls, focus-trapped drawers (Escape to close), keyboard-operable everything, alt text, and reduced-motion support.
+- **Polish.** Design tokens in the Tailwind theme, `next/font`, image skeletons, toasts, sticky blurred header, custom 404, and per-page meta tags.
+
+## Tech stack
+
+- [Next.js 16](https://nextjs.org/) (pages router, static generation, one API route) with React 19
+- [Tailwind CSS 3](https://tailwindcss.com/) with custom design tokens
+- [Redux Toolkit 2](https://redux-toolkit.js.org/) for bag and wishlist state, persisted to `localStorage`
+- [Sonner](https://sonner.emilkowal.ski/) toasts and [React Icons](https://react-icons.github.io/react-icons/) (Lucide)
+- Product images on Cloudinary, served through `next/image`
+
+## Getting started
+
+Requires Node.js 20.9 or newer.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
+git clone https://github.com/kalashjain1010/Shoe-store.git
+cd Shoe-store
+npm install
+npm run dev        # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Production build:
 
-You can start editing the page by modifying `pages/index.js`. The page auto-updates as you edit the file.
+```bash
+npm run build && npm start
+```
 
-[API routes](https://nextjs.org/docs/api-routes/introduction) can be accessed on [http://localhost:3000/api/hello](http://localhost:3000/api/hello). This endpoint can be edited in `pages/api/hello.js`.
+Checks (CI runs all three on every PR):
 
-The `pages/api` directory is mapped to `/api/*`. Files in this directory are treated as [API routes](https://nextjs.org/docs/api-routes/introduction) instead of React pages.
+```bash
+npm run lint
+npm test           # checkout pricing/validation tests (Node 22.15+)
+npm run build
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/basic-features/font-optimization) to automatically optimize and load Inter, a custom Google Font.
+No environment variables are required. See `.env.example` for the optional ones:
 
-## Learn More
+| Variable | Purpose |
+| --- | --- |
+| `STRIPE_SECRET_KEY` | Enables real Stripe Checkout (use a `sk_test_` key). Without it, checkout runs in demo mode. |
+| `SITE_URL` | Base URL for Stripe success and cancel redirects. Defaults to the request host. |
 
-To learn more about Next.js, take a look at the following resources:
+## Catalog data
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+`data/products.json` and `data/categories.json` hold the catalog. They were seeded from the original Strapi CMS ([kalashjain1010/shoe-store-backend](https://github.com/kalashjain1010/shoe-store-backend)).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
+To regenerate them from a running Strapi v4 instance:
 
-## Deploy on Vercel
+```bash
+STRAPI_API_TOKEN=... npm run import:catalog -- https://your-strapi.example.com
+# or from a saved { products, categories } Strapi response:
+npm run import:catalog -- ./strapi-export.json
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Project structure
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/deployment) for more details.
+```
+components/   UI building blocks (Header, ProductCard, ProductBrowser, Drawer, CartLine, ...)
+data/         Catalog JSON (products, categories)
+lib/          Catalog queries, filtering/sorting, formatting, checkout helpers, store hooks
+pages/        Routes: /, /shop, /category/[slug], /product/[slug], /cart, /checkout,
+              /success, /failed, /wishlist, 404, and /api/checkout
+store/        Redux store, cart and wishlist slices, localStorage persistence
+scripts/      import-catalog.mjs (Strapi to JSON)
+docs/         Before/after screenshots
+```
+
+---
+
+Portfolio project by [Kalash Jain](https://github.com/kalashjain1010). Not affiliated with Nike; product names and images belong to their respective owners.

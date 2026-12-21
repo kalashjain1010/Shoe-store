@@ -1,133 +1,111 @@
-import React, { useState, useEffect } from "react";
-import Wrapper from "./Wrapper";
-
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import Menu from "./Menu";
-import MenuMobile from "./MenuMobile";
-
-import { IoMdHeartEmpty } from "react-icons/io";
-import { BsCart } from "react-icons/bs";
-import { BiMenuAltRight } from "react-icons/bi";
-import { VscChromeClose } from "react-icons/vsc";
-import { fetchDataFromApi } from "@/utils/api";
+import { useRouter } from "next/router";
 import { useSelector } from "react-redux";
+import clsx from "clsx";
+import { LuHeart, LuMenu, LuShoppingBag } from "react-icons/lu";
+import Container from "./Container";
+import Logo from "./Logo";
+import SearchForm from "./SearchForm";
+import CountBadge from "./CountBadge";
+import MobileMenu from "./MobileMenu";
+import { NAV_LINKS } from "@/lib/navigation";
+import { selectCartCount, selectCartHydrated } from "@/store/cartSlice";
+import { selectWishlist, selectWishlistHydrated } from "@/store/wishlistSlice";
+
+const isActive = (router, href) =>
+    href === "/shop"
+        ? router.pathname === "/shop"
+        : router.asPath.split("?")[0] === href;
 
 const Header = () => {
-    const [mobileMenu, setMobileMenu] = useState(false);
-    const [showCatMenu, setShowCatMenu] = useState(false);
-    const [show, setShow] = useState("translate-y-0");
-    const [lastScrollY, setLastScrollY] = useState(0);
-    const [categories, setCategories] = useState(null);
+    const router = useRouter();
+    const [menuOpen, setMenuOpen] = useState(false);
+    const [scrolled, setScrolled] = useState(false);
+    const closeMenu = useCallback(() => setMenuOpen(false), []);
 
-    const { cartItems } = useSelector((state) => state.cart);
-
-    
-    const controlNavbar = () => {
-        if (window.scrollY > 200) {
-            if (window.scrollY > lastScrollY && !mobileMenu) {
-                setShow("-translate-y-[80px]");
-            } else {
-                setShow("shadow-sm");
-            }
-        } else {
-            setShow("translate-y-0");
-        }
-        setLastScrollY(window.scrollY);
-    };
-
-    // const controlNavbar = () => {
-    //     if (window.scrollY > 200) {
-    //         if (window.scrollY > lastScrollY && !mobileMenu) {
-    //             setShow("-translate-y-[80px]");
-    //         } else {
-    //             setShow("shadow-sm");
-    //         }
-    //     } else {
-    //         setShow("translate-y-0");
-    //     }
-    //     setLastScrollY(window.scrollY);
-    // };
+    const cartCount = useSelector(selectCartCount);
+    const wishlistCount = useSelector(selectWishlist).length;
+    const cartHydrated = useSelector(selectCartHydrated);
+    const wishlistHydrated = useSelector(selectWishlistHydrated);
+    const hydrated = cartHydrated && wishlistHydrated;
 
     useEffect(() => {
-        window.addEventListener("scroll", controlNavbar);
-        return () => {
-            window.removeEventListener("scroll", controlNavbar);
-        };
-    }, [lastScrollY]);
-
-    useEffect(() => {
-        fetchCategories();
+        const onScroll = () => setScrolled(window.scrollY > 8);
+        onScroll();
+        window.addEventListener("scroll", onScroll, { passive: true });
+        return () => window.removeEventListener("scroll", onScroll);
     }, []);
-
-    const fetchCategories = async () => {
-        const { data } = await fetchDataFromApi("/api/categories?populate=*");
-        setCategories(data);
-    };
 
     return (
         <header
-            className={`w-full h-[50px] md:h-[80px] bg-white flex items-center justify-between z-20 sticky top-0 transition-transform duration-300 ${show}`}
+            className={clsx(
+                "sticky top-0 z-40 border-b bg-white/85 backdrop-blur-md transition-shadow supports-[backdrop-filter]:bg-white/75",
+                scrolled ? "border-line shadow-[0_1px_12px_rgb(0_0_0/0.06)]" : "border-transparent"
+            )}
         >
-            <Wrapper className="h-[60px] flex justify-between items-center">
-                <Link href="/">
-                    <img src="/logo.svg" className="w-[40px] md:w-[60px]" />
-                </Link>
+            <Container className="flex h-16 items-center gap-4 md:h-[72px]">
+                <Logo className="shrink-0" />
 
-                <Menu
-                    showCatMenu={showCatMenu}
-                    setShowCatMenu={setShowCatMenu}
-                    categories={categories}
-                />
+                <nav aria-label="Main" className="ml-6 hidden flex-1 lg:block">
+                    <ul className="flex items-center gap-1">
+                        {NAV_LINKS.map((link) => (
+                            <li key={link.href}>
+                                <Link
+                                    href={link.href}
+                                    aria-current={isActive(router, link.href) ? "page" : undefined}
+                                    className={clsx(
+                                        "relative rounded-full px-3.5 py-2 text-sm font-medium transition hover:bg-surface",
+                                        isActive(router, link.href) && "bg-surface"
+                                    )}
+                                >
+                                    {link.label}
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                </nav>
 
-               {mobileMenu && (
-                    <MenuMobile
-                        showCatMenu={showCatMenu}
-                        setShowCatMenu={setShowCatMenu}
-                        setMobileMenu={setMobileMenu}
-                        categories={categories}
-                    />
-                )}
+                <div className="ml-auto flex items-center gap-1 lg:ml-0">
+                    <SearchForm className="mr-2 hidden w-56 md:block xl:w-64" />
 
-                <div className="flex items-center gap-2 text-black">
-                    {/* Icon start */}
-                    <div className="w-8 md:w-12 h-8 md:h-12 rounded-full flex justify-center items-center hover:bg-black/[0.05] cursor-pointer relative">
-                        <IoMdHeartEmpty className="text-[19px] md:text-[24px]" />
-                        <div className="h-[14px] md:h-[18px] min-w-[14px] md:min-w-[18px] rounded-full bg-red-600 absolute top-1 left-5 md:left-7 text-white text-[10px] md:text-[12px] flex justify-center items-center px-[2px] md:px-[5px]">
-                            1
-                        </div>
-                    </div>
-                    {/* Icon end */}
-
-                    {/* Icon start */}
-                    <Link href="/cart">
-                        <div className="w-8 md:w-12 h-8 md:h-12 rounded-full flex justify-center items-center hover:bg-black/[0.05] cursor-pointer relative">
-                            <BsCart className="text-[15px] md:text-[20px]" />
-                            {cartItems.length > 0 && (
-                                <div className="h-[14px] md:h-[18px] min-w-[14px] md:min-w-[18px] rounded-full bg-red-600 absolute top-1 left-5 md:left-7 text-white text-[10px] md:text-[12px] flex justify-center items-center px-[2px] md:px-[5px]">
-                                    {cartItems.length}
-                                </div>
-                            )}
-                        </div>
+                    <Link
+                        href="/wishlist"
+                        className="icon-btn hidden sm:inline-flex"
+                        aria-label={`Wishlist${hydrated && wishlistCount ? `, ${wishlistCount} items` : ""}`}
+                    >
+                        <LuHeart className="h-[22px] w-[22px]" aria-hidden="true" />
+                        {hydrated && <CountBadge count={wishlistCount} />}
                     </Link>
-                    {/* Icon end */}
 
-                    {/* Mobile icon start */}
-                    <div className="w-8 md:w-12 h-8 md:h-12 rounded-full flex md:hidden justify-center items-center hover:bg-black/[0.05] cursor-pointer relative -mr-2">
-                        {mobileMenu ? (
-                            <VscChromeClose
-                                className="text-[16px]"
-                                onClick={() => setMobileMenu(false)}
-                            />
-                        ) : (
-                            <BiMenuAltRight
-                                className="text-[20px]"
-                                onClick={() => setMobileMenu(true)}
-                            />
-                        )}
-                    </div>
-                    {/* Mobile icon end */}
+                    <Link
+                        href="/cart"
+                        className="icon-btn"
+                        aria-label={`Bag${hydrated && cartCount ? `, ${cartCount} items` : ""}`}
+                    >
+                        <LuShoppingBag className="h-[22px] w-[22px]" aria-hidden="true" />
+                        {hydrated && <CountBadge count={cartCount} />}
+                    </Link>
+
+                    <button
+                        type="button"
+                        className="icon-btn lg:hidden"
+                        aria-label="Open menu"
+                        aria-expanded={menuOpen}
+                        aria-controls="mobile-menu"
+                        onClick={() => setMenuOpen(true)}
+                    >
+                        <LuMenu className="h-[22px] w-[22px]" aria-hidden="true" />
+                    </button>
                 </div>
-            </Wrapper>
+            </Container>
+
+            <MobileMenu
+                open={menuOpen}
+                onClose={closeMenu}
+                wishlistCount={hydrated ? wishlistCount : 0}
+                cartCount={hydrated ? cartCount : 0}
+            />
         </header>
     );
 };

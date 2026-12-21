@@ -1,135 +1,95 @@
-import React, { useMemo, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
-import Wrapper from "@/components/Wrapper";
-import CartItem from "@/components/CartItem";
 import { useSelector } from "react-redux";
+import { LuArrowRight, LuShoppingBag } from "react-icons/lu";
+import CartLine from "@/components/CartLine";
+import Container from "@/components/Container";
+import EmptyState from "@/components/EmptyState";
+import OrderSummary from "@/components/OrderSummary";
+import ProductGrid from "@/components/ProductGrid";
+import Seo from "@/components/Seo";
+import { LineItemsSkeleton } from "@/components/Skeleton";
+import { getAllProducts } from "@/lib/catalog";
+import {
+    selectCartCount,
+    selectCartHydrated,
+    selectCartItems,
+    selectCartSavings,
+    selectCartSubtotal,
+} from "@/store/cartSlice";
 
-import { makePaymentRequest } from "@/utils/api";
-import { loadStripe } from "@stripe/stripe-js";
-const stripePromise = loadStripe(
-    process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
-);
-
-const Cart = () => {
-    const [loading, setLoading] = useState(false);
-    const { cartItems } = useSelector((state) => state.cart);
-
-    const subTotal = useMemo(() => {
-        return cartItems.reduce(
-            (total, val) => total + val.attributes.price,
-            0
-        );
-    }, [cartItems]);
-
-    const handlePayment = async () => {
-        try {
-            setLoading(true);
-            const stripe = await stripePromise;
-            const res = await makePaymentRequest("/api/orders", {
-                products: cartItems,
-            });
-            await stripe.redirectToCheckout({
-                sessionId: res.stripeSession.id,
-            });
-        } catch (error) {
-            setLoading(false);
-            console.log(error);
-        }
-    };
+export default function Cart({ suggestions }) {
+    const items = useSelector(selectCartItems);
+    const hydrated = useSelector(selectCartHydrated);
+    const count = useSelector(selectCartCount);
+    const subtotal = useSelector(selectCartSubtotal);
+    const savings = useSelector(selectCartSavings);
 
     return (
-        <div className="w-full md:py-20">
-            <Wrapper>
-                {cartItems.length > 0 && (
+        <>
+            <Seo title="Your bag" noindex />
+            <Container className="pt-8 md:pt-12">
+                <h1 className="font-display text-display-lg font-bold uppercase">
+                    Bag
+                    {hydrated && count > 0 && (
+                        <span className="ml-3 align-middle font-sans text-base font-medium normal-case text-muted">
+                            {count} {count === 1 ? "item" : "items"}
+                        </span>
+                    )}
+                </h1>
+
+                {!hydrated ? (
+                    <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_400px]">
+                        <LineItemsSkeleton />
+                    </div>
+                ) : items.length === 0 ? (
                     <>
-                        {/* HEADING AND PARAGRAPH START */}
-                        <div className="text-center max-w-[800px] mx-auto mt-8 md:mt-0">
-                            <div className="text-[28px] md:text-[34px] mb-5 font-semibold leading-tight">
-                                Shopping Cart
-                            </div>
-                        </div>
-                        {/* HEADING AND PARAGRAPH END */}
-
-                        {/* CART CONTENT START */}
-                        <div className="flex flex-col lg:flex-row gap-12 py-10">
-                            {/* CART ITEMS START */}
-                            <div className="flex-[2]">
-                                <div className="text-lg font-bold">
-                                    Cart Items
-                                </div>
-                                {cartItems.map((item) => (
-                                    <CartItem key={item.id} data={item} />
-                                ))}
-                            </div>
-                            {/* CART ITEMS END */}
-
-                            {/* SUMMARY START */}
-                            <div className="flex-[1]">
-                                <div className="text-lg font-bold">Summary</div>
-
-                                <div className="p-5 my-5 bg-black/[0.05] rounded-xl">
-                                    <div className="flex justify-between">
-                                        <div className="uppercase text-md md:text-lg font-medium text-black">
-                                            Subtotal
-                                        </div>
-                                        <div className="text-md md:text-lg font-medium text-black">
-                                            &#8377;{subTotal}
-                                        </div>
-                                    </div>
-                                    <div className="text-sm md:text-md py-5 border-t mt-5">
-                                        The subtotal reflects the total price of
-                                        your order, including duties and taxes,
-                                        before any applicable discounts. It does
-                                        not include delivery costs and
-                                        international transaction fees.
-                                    </div>
-                                </div>
-
-                                {/* BUTTON START */}
-                                <button
-                                    className="w-full py-4 rounded-full bg-black text-white text-lg font-medium transition-transform active:scale-95 mb-3 hover:opacity-75 flex items-center gap-2 justify-center"
-                                    onClick={handlePayment}
-                                >
-                                    Checkout
-                                    {loading && <img src="/spinner.svg" />}
-                                </button>
-                                {/* BUTTON END */}
-                            </div>
-                            {/* SUMMARY END */}
-                        </div>
-                        {/* CART CONTENT END */}
-                    </>
-                )}
-
-                {/* This is empty screen */}
-                {cartItems.length < 1 && (
-                    <div className="flex-[2] flex flex-col items-center pb-[50px] md:-mt-14">
-                        <Image
-                            src="/empty-cart.jpg"
-                            width={300}
-                            height={300}
-                            className="w-[300px] md:w-[400px]"
-                        />
-                        <span className="text-xl font-bold">
-                            Your cart is empty
-                        </span>
-                        <span className="text-center mt-4">
-                            Looks like you have not added anything in your cart.
-                            <br />
-                            Go ahead and explore top categories.
-                        </span>
-                        <Link
-                            href="/"
-                            className="py-4 px-8 rounded-full bg-black text-white text-lg font-medium transition-transform active:scale-95 mb-3 hover:opacity-75 mt-8"
+                        <EmptyState
+                            icon={LuShoppingBag}
+                            title="Your bag is empty"
+                            className="mt-8"
+                            action={
+                                <Link href="/shop" className="btn-primary px-8">
+                                    Start shopping
+                                    <LuArrowRight className="h-4 w-4" aria-hidden="true" />
+                                </Link>
+                            }
                         >
-                            Continue Shopping
-                        </Link>
+                            Nothing here yet. Find something you love and it&apos;ll wait for you here, even if you
+                            close the tab.
+                        </EmptyState>
+                        <section className="mt-20" aria-labelledby="suggestions-title">
+                            <h2 id="suggestions-title" className="mb-8 font-display text-display-md font-bold uppercase">
+                                Popular right now
+                            </h2>
+                            <ProductGrid products={suggestions} />
+                        </section>
+                    </>
+                ) : (
+                    <div className="mt-8 grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-14">
+                        <ul className="divide-y divide-line border-y border-line">
+                            {items.map((item) => (
+                                <CartLine key={item.key} item={item} />
+                            ))}
+                        </ul>
+                        <OrderSummary subtotal={subtotal} savings={savings} className="lg:sticky lg:top-28">
+                            <Link href="/checkout" className="btn-primary w-full py-4 text-base">
+                                Checkout
+                                <LuArrowRight className="h-4 w-4" aria-hidden="true" />
+                            </Link>
+                            <Link href="/shop" className="mt-3 block text-center text-sm font-medium underline-offset-4 hover:underline">
+                                Continue shopping
+                            </Link>
+                        </OrderSummary>
                     </div>
                 )}
-            </Wrapper>
-        </div>
+            </Container>
+        </>
     );
-};
+}
 
-export default Cart;
+export function getStaticProps() {
+    const suggestions = [...getAllProducts()]
+        .sort((a, b) => (b.originalPrice ? 1 : 0) - (a.originalPrice ? 1 : 0))
+        .slice(0, 3);
+    return { props: { suggestions } };
+}
